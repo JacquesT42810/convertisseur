@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Convertisseur en euros</title>
+<meta name="theme-color" content="#4a2c1b">
+<meta name="description" content="Convertisseur de prix locaux en euros pour voyageurs.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Convertisseur">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#bfe4f8,#1b110b);
+--ink:light-dark(#2b1a10,#f3e9e1);
+--card:light-dark(#4a2c1b,#2e1c12);
+--card2:light-dark(#5d3a25,#3d271a);
+--on:#f6ece4;
+--sky:#8fd3ff;
+--soft:light-dark(#5b4334,#c9b3a4);
+--line:light-dark(rgba(43,26,16,.18),rgba(243,233,225,.16));
+--chip:light-dark(#e3f4fd,#26180f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:0 auto;padding:max(clamp(20px,4vw,48px),env(safe-area-inset-top)) max(16px,4vw,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,4vw,env(safe-area-inset-left))}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0 0 6px;font-weight:700}
+.sub{margin:0 0 24px;color:var(--soft);max-width:60ch}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:780px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);color:var(--on);border-radius:24px;padding:clamp(20px,3.5vw,36px);box-shadow:0 18px 40px -20px rgba(43,26,16,.55)}
+label{display:block;font-size:14px;color:#d8c3b5;margin:0 0 6px}
+select,input{font:inherit;font-size:17px;width:100%;min-height:48px;border-radius:14px;border:2px solid transparent;background:var(--card2);color:var(--on);padding:10px 14px}
+select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.amt{position:relative;margin-top:18px}
+.amt input{font-size:clamp(30px,6vw,44px);font-weight:600;min-height:72px;padding-right:96px}
+.amt .code{position:absolute;right:16px;bottom:18px;font-size:20px;font-weight:600;color:var(--sky)}
+.eq{display:flex;align-items:center;gap:12px;margin:22px 0 6px}
+.eq span{flex:1;height:1px;background:rgba(246,236,228,.22)}
+button{font:inherit;font-weight:600;min-height:44px;border-radius:999px;border:0;cursor:pointer;padding:8px 18px}
+.swap{background:var(--sky);color:#2b1a10}
+.out{font-size:clamp(40px,9vw,68px);font-weight:700;line-height:1.05;color:var(--sky);overflow-wrap:anywhere}
+.rate{margin:10px 0 0;color:#d8c3b5;font-size:15px}
+.note{margin:14px 0 0;padding:12px 14px;border-radius:14px;background:var(--card2);font-size:15px}
+.note[hidden]{display:none}
+.side h2{font-size:22px;margin:0 0 4px}
+.side p{margin:0 0 14px;color:var(--soft);font-size:15px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td{padding:11px 4px;border-bottom:1px solid var(--line);font-size:17px}
+td:last-child{text-align:right;font-weight:600}
+tr:hover td{background:var(--chip)}
+.status{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:24px;padding-top:18px;border-top:1px solid var(--line);font-size:15px;color:var(--soft)}
+.status b{color:var(--ink);font-weight:600}
+.refresh{background:var(--card);color:var(--on)}
+.refresh[disabled]{opacity:.6;cursor:progress}
+a{color:inherit}
+@media(prefers-reduced-motion:no-preference){.out{transition:color .2s}}
+</style>
+</head>
+<body>
+<main>
+<h1>Combien ça fait en euros ?</h1>
+<p class="sub">Choisis le pays où tu te trouves, tape le prix affiché : l'équivalent en euros s'affiche tout de suite.</p>
+
+<div class="grid">
+<section class="card" aria-label="Convertisseur">
+<label for="country">Je suis en / au…</label>
+<select id="country"></select>
+
+<div class="amt">
+<label for="amount" id="amountLabel">Prix affiché</label>
+<input id="amount" type="text" inputmode="decimal" autocomplete="off" value="100">
+<span class="code" id="fromCode">USD</span>
+</div>
+
+<div class="eq"><span></span><button class="swap" id="swap" type="button" aria-label="Inverser le sens de conversion">Inverser ⇅</button><span></span></div>
+
+<div class="out" id="out" aria-live="polite">–</div>
+<p class="rate" id="rate"></p>
+<p class="note" id="euroNote" hidden>Ici, on paie déjà en euros : pas de conversion à faire.</p>
+</section>
+
+<section class="side" aria-label="Prix courants">
+<h2 id="tTitle">Prix courants</h2>
+<p id="tSub">Pour se repérer d'un coup d'œil en boutique.</p>
+<table><tbody id="table"></tbody></table>
+</section>
+</div>
+
+<div class="status">
+<span id="when">Chargement des cours…</span>
+<button class="refresh" id="refresh" type="button">Actualiser les cours</button>
+<span>Source : <a href="https://www.exchangerate-api.com" rel="noopener">Rates By Exchange Rate API</a>, mis à jour une fois par jour. Indicatif : ta banque ou le bureau de change appliquent leur propre taux et leurs frais.</span>
+</div>
+</main>
+
+<script id="snap" type="application/json">{"time_last_update_unix":1797811351,"time_next_update_unix":1797898141,"rates":{"EUR":1,"AED":3.92331,"ALL":89.448508,"AMD":382.580828,"ARS":1733.780411,"AUD":1.652704,"AZN":1.820611,"BAM":1.95583,"BDT":133.545221,"BHD":0.401679,"BOB":12.630357,"BRL":6.067103,"BWP":15.588447,"CAD":1.539801,"CHF":0.927614,"CLP":1085.338225,"CNY":7.159402,"COP":3696.504495,"CRC":473.586287,"CVE":110.265,"CZK":24.499354,"DKK":7.475512,"DOP":65.700259,"DZD":149.998601,"EGP":57.781576,"ETB":177.291385,"FJD":2.495057,"GBP":0.835703,"GEL":2.765891,"GHS":12.696968,"GTQ":8.197885,"HKD":8.368435,"HUF":366.077658,"IDR":19678.783812,"ILS":3.545423,"INR":98.635871,"ISK":136.393585,"JMD":170.36249,"JOD":0.757421,"JPY":172.662617,"KES":139.635812,"KHR":4353.407895,"KRW":1435.40063,"KWD":0.333476,"KZT":496.179935,"LAK":24056.05803,"LKR":356.152521,"MAD":11.067198,"MDL":19.982645,"MGA":4937.630791,"MKD":61.497,"MNT":3868.48176,"MOP":8.620117,"MUR":50.337114,"MVR":16.544496,"MXN":21.466344,"MYR":4.472775,"NAD":18.957378,"NGN":1472.761183,"NOK":10.666204,"NPR":157.857412,"NZD":1.993937,"OMR":0.410756,"PAB":1.068294,"PEN":3.717718,"PHP":68.495446,"PKR":295.587231,"PLN":4.434251,"QAR":3.88859,"RON":5.348841,"RSD":117.73839,"RWF":1583.079052,"SAR":4.006103,"SCR":15.647621,"SEK":11.254247,"SGD":1.391148,"THB":36.577541,"TND":3.338315,"TRY":54.890068,"TWD":35.337363,"TZS":2924.361784,"UAH":48.460835,"UGX":4515.488957,"USD":1.068314,"UYU":44.685957,"UZS":13169.094542,"VND":27837.855617,"XAF":655.957,"XOF":655.957,"XPF":119.332,"ZAR":18.957939}}</script>
+<script>
+{
+const C=[
+["Europe (hors euro)",[["Albanie","ALL"],["Bosnie-Herzégovine","BAM"],["Danemark","DKK"],["Géorgie","GEL"],["Arménie","AMD"],["Azerbaïdjan","AZN"],["Hongrie","HUF"],["Islande","ISK"],["Macédoine du Nord","MKD"],["Moldavie","MDL"],["Norvège","NOK"],["Pologne","PLN"],["Roumanie","RON"],["Royaume-Uni","GBP"],["Serbie","RSD"],["Suède","SEK"],["Suisse","CHF"],["Tchéquie","CZK"],["Turquie","TRY"],["Ukraine","UAH"]]],
+["Zone euro",[["Allemagne","EUR"],["Andorre","EUR"],["Autriche","EUR"],["Belgique","EUR"],["Bulgarie","EUR"],["Chypre","EUR"],["Croatie","EUR"],["Espagne","EUR"],["Estonie","EUR"],["Finlande","EUR"],["France","EUR"],["Grèce","EUR"],["Irlande","EUR"],["Italie","EUR"],["Lettonie","EUR"],["Lituanie","EUR"],["Luxembourg","EUR"],["Malte","EUR"],["Monaco","EUR"],["Monténégro","EUR"],["Pays-Bas","EUR"],["Portugal","EUR"],["Slovaquie","EUR"],["Slovénie","EUR"]]],
+["Amériques",[["Argentine","ARS"],["Bolivie","BOB"],["Brésil","BRL"],["Canada","CAD"],["Chili","CLP"],["Colombie","COP"],["Costa Rica","CRC"],["Équateur","USD"],["États-Unis","USD"],["Guatemala","GTQ"],["Jamaïque","JMD"],["Mexique","MXN"],["Panama","PAB"],["Pérou","PEN"],["République dominicaine","DOP"],["Uruguay","UYU"]]],
+["Afrique",[["Afrique du Sud","ZAR"],["Algérie","DZD"],["Bénin","XOF"],["Botswana","BWP"],["Burkina Faso","XOF"],["Cameroun","XAF"],["Cap-Vert","CVE"],["Congo","XAF"],["Côte d'Ivoire","XOF"],["Égypte","EGP"],["Éthiopie","ETB"],["Gabon","XAF"],["Ghana","GHS"],["Kenya","KES"],["Madagascar","MGA"],["Mali","XOF"],["Maroc","MAD"],["Maurice","MUR"],["Namibie","NAD"],["Niger","XOF"],["Nigeria","NGN"],["Ouganda","UGX"],["Rwanda","RWF"],["Sénégal","XOF"],["Seychelles","SCR"],["Tanzanie","TZS"],["Tchad","XAF"],["Togo","XOF"],["Tunisie","TND"]]],
+["Moyen-Orient",[["Arabie saoudite","SAR"],["Bahreïn","BHD"],["Émirats arabes unis","AED"],["Israël","ILS"],["Jordanie","JOD"],["Koweït","KWD"],["Oman","OMR"],["Qatar","QAR"]]],
+["Asie",[["Bangladesh","BDT"],["Cambodge","KHR"],["Chine","CNY"],["Corée du Sud","KRW"],["Hong Kong","HKD"],["Inde","INR"],["Indonésie","IDR"],["Japon","JPY"],["Kazakhstan","KZT"],["Laos","LAK"],["Macao","MOP"],["Malaisie","MYR"],["Maldives","MVR"],["Mongolie","MNT"],["Népal","NPR"],["Ouzbékistan","UZS"],["Pakistan","PKR"],["Philippines","PHP"],["Singapour","SGD"],["Sri Lanka","LKR"],["Taïwan","TWD"],["Thaïlande","THB"],["Vietnam","VND"]]],
+["Océanie",[["Australie","AUD"],["Fidji","FJD"],["Nouvelle-Calédonie","XPF"],["Nouvelle-Zélande","NZD"],["Polynésie française","XPF"]]]
+];
+const $=i=>document.getElementById(i);
+const sel=$("country"),amt=$("amount");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+sel.innerHTML=C.map(([g,list])=>`<optgroup label="${esc(g)}">`+[...list].sort((a,b)=>a[0].localeCompare(b[0],"fr")).map(([n,c])=>`<option value="${esc(n)}">${esc(n)} · ${esc(c)}</option>`).join("")+"</optgroup>").join("");
+const cur={};C.forEach(([,l])=>l.forEach(([n,c])=>cur[n]=c));
+
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let data=JSON.parse($("snap").textContent);data.src="snap";
+const cached=store.get("conv.rates");
+if(cached&&cached.rates&&cached.time_last_update_unix>=data.time_last_update_unix){data=cached;data.src="live"}
+let reverse=!!store.get("conv.reverse");
+const saved=store.get("conv.country");
+sel.value=saved&&cur[saved]?saved:"États-Unis";
+
+const fmt=(v,c)=>{const d=Math.abs(v)>=100?0:Math.abs(v)>=0.1?2:4;try{return new Intl.NumberFormat("fr-FR",{style:"currency",currency:c,maximumFractionDigits:d,minimumFractionDigits:d===2?2:0}).format(v)}catch(e){return new Intl.NumberFormat("fr-FR",{maximumFractionDigits:d}).format(v)+" "+c}};
+const num=s=>{const t=String(s).replace(/[\s\u00a0\u202f]/g,"").replace(",",".");return t===""?NaN:Number(t)};
+const nice=r=>{const base=r;const p=10**Math.floor(Math.log10(base));return[1,2,5,10,20,50,100,200].map(m=>m*p)};
+
+function render(){
+const c=cur[sel.value],r=data.rates[c];
+const isEuro=c==="EUR";
+$("euroNote").hidden=!isEuro;
+const from=reverse?"EUR":c,to=reverse?c:"EUR";
+$("fromCode").textContent=from;
+$("amountLabel").textContent=reverse?"Montant en euros":"Prix affiché en "+c;
+const v=num(amt.value);
+if(!r){$("out").textContent="Taux indisponible";$("rate").textContent="";$("table").innerHTML="";return}
+$("out").textContent=isNaN(v)?"–":fmt(reverse?v*r:v/r,to);
+$("rate").textContent=isEuro?"":`1 € = ${fmt(r,c)} · 1 ${c} = ${fmt(1/r,"EUR")}`;
+const steps=isEuro?[1,5,10,20,50,100]:nice(r);
+$("tTitle").textContent=isEuro?"Prix courants":`Prix courants en ${c}`;
+$("tSub").textContent=isEuro?"Déjà en euros ici.":"Pour se repérer d'un coup d'œil en boutique.";
+$("table").innerHTML=steps.map(s=>`<tr><td>${esc(fmt(s,c))}</td><td>${esc(fmt(s/r,"EUR"))}</td></tr>`).join("");
+}
+function stamp(){
+const d=new Date(data.time_last_update_unix*1000);
+const t=d.toLocaleString("fr-FR",{weekday:"short",day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"});
+$("when").innerHTML=`Cours du <b>${esc(t)}</b>`+(data.src==="snap"?" (copie intégrée à l’appli)":"");
+}
+function save(){store.set("conv.country",sel.value);store.set("conv.reverse",reverse)}
+sel.addEventListener("change",()=>{save();render()});
+amt.addEventListener("input",render);
+$("swap").addEventListener("click",()=>{reverse=!reverse;save();render()});
+
+function findRates(o,depth){
+if(depth>6||o==null)return null;
+if(typeof o==="string"){const i=o.indexOf("{");if(i<0)return null;try{return findRates(JSON.parse(o.slice(i,o.lastIndexOf("}")+1)),depth+1)}catch(e){return null}}
+if(typeof o==="object"){if(o.rates&&typeof o.rates==="object"&&o.time_last_update_unix)return o;for(const k in o){const f=findRates(o[k],depth+1);if(f)return f}}
+return null;
+}
+async function refresh(force){
+const now=Date.now()/1000;
+if(!force&&data.src==="live"&&data.time_next_update_unix&&now<data.time_next_update_unix)return;
+if(!navigator.onLine){stamp();if(force)$("when").append(" · hors connexion");return}
+const b=$("refresh");b.disabled=true;b.textContent="Actualisation…";
+try{
+const r=await fetch("https://open.er-api.com/v6/latest/EUR",{cache:"no-store"});
+if(!r.ok)throw new Error("HTTP "+r.status);
+const f=await r.json();
+if(f.result!=="success"||!f.rates)throw new Error("réponse invalide");
+data={time_last_update_unix:f.time_last_update_unix,time_next_update_unix:f.time_next_update_unix,rates:f.rates,src:"live"};
+store.set("conv.rates",data);
+b.disabled=false;b.textContent="Actualiser les cours";stamp();render();
+}catch(e){
+b.disabled=false;b.textContent="Réessayer";stamp();
+$("when").append(" · actualisation impossible ("+(e.message||"erreur")+")");
+}
+}
+$("refresh").addEventListener("click",()=>refresh(true));
+addEventListener("online",()=>refresh(false));
+render();stamp();refresh(false);
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
